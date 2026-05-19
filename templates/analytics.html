@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Analytics — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr"><h1>Risk & Decision Analytics</h1><div class="sub">Aggregate risk posture and decision outcome analysis</div></div>
+
+<div class="stats">
+  <div class="stat red"><div class="stat-label">Total Risks</div><div class="stat-val">{{ all_risks|length }}</div></div>
+  <div class="stat blue"><div class="stat-label">Total Decisions</div><div class="stat-val" style="color:var(--blue)">{{ decisions|length }}</div></div>
+  <div class="stat green"><div class="stat-label">Positive Outcomes</div><div class="stat-val" style="color:var(--green)">{{ outcome_dist['positive'] }}</div></div>
+  <div class="stat orange"><div class="stat-label">Closed Risks</div><div class="stat-val" style="color:var(--steel)">{{ status_dist.get('closed', 0) }}</div></div>
+</div>
+
+<div class="g2" style="margin-bottom:16px">
+  <div class="card">
+    <div class="card-title">Risk Severity Distribution<span class="ct-line"></span></div>
+    <div class="chart-box"><canvas id="sevChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Risk Status Breakdown<span class="ct-line"></span></div>
+    <div class="chart-box"><canvas id="statusChart"></canvas></div>
+  </div>
+</div>
+<div class="g2">
+  <div class="card">
+    <div class="card-title">Decision Outcomes<span class="ct-line"></span></div>
+    <div class="chart-box"><canvas id="outcomeChart"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Mitigation Effectiveness<span class="ct-line"></span></div>
+    <div class="chart-box"><canvas id="mitChart"></canvas></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const chartOpts = {responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{color:'#8b8990',font:{family:'Inter',size:11},padding:14}}}};
+new Chart(document.getElementById('sevChart'),{type:'doughnut',data:{labels:['Critical','High','Medium','Low'],datasets:[{data:[{{ sev_dist['critical'] }},{{ sev_dist['high'] }},{{ sev_dist['medium'] }},{{ sev_dist['low'] }}],backgroundColor:['#ef4444','#f97316','#eab308','#6b7280'],borderWidth:0}]},options:chartOpts});
+const sl=Object.keys({{ status_dist|tojson }}),sv=Object.values({{ status_dist|tojson }});
+new Chart(document.getElementById('statusChart'),{type:'bar',data:{labels:sl,datasets:[{data:sv,backgroundColor:['#60a5fa','#c084fc','#eab308','#94a3b8','#4ade80'].slice(0,sl.length),borderWidth:0,borderRadius:2}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'rgba(148,163,184,.05)'},ticks:{color:'#8b8990',font:{family:'Inter',size:11}}},y:{grid:{color:'rgba(148,163,184,.05)'},ticks:{color:'#5a585f',font:{family:'JetBrains Mono',size:10},stepSize:1}}}}});
+new Chart(document.getElementById('outcomeChart'),{type:'doughnut',data:{labels:['Positive','Neutral','Negative','Pending'],datasets:[{data:[{{ outcome_dist['positive'] }},{{ outcome_dist['neutral'] }},{{ outcome_dist['negative'] }},{{ outcome_dist['pending'] }}],backgroundColor:['#22c55e','#94a3b8','#ef4444','#3b3b40'],borderWidth:0}]},options:chartOpts});
+new Chart(document.getElementById('mitChart'),{type:'doughnut',data:{labels:['High','Medium','Low','Unknown'],datasets:[{data:[{{ mit_eff['high'] }},{{ mit_eff['medium'] }},{{ mit_eff['low'] }},{{ mit_eff['unknown'] }}],backgroundColor:['#22c55e','#eab308','#f97316','#3b3b40'],borderWidth:0}]},options:chartOpts});
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}New Project — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr"><h1>Create Project</h1><div class="sub">Set up a new project to track risks and decisions</div></div>
+<div class="card" style="max-width:560px">
+  <form method="POST">
+    <div class="g2">
+      <div class="fg"><label class="fl">Name *</label><input class="fi" name="name" required></div>
+      <div class="fg"><label class="fl">Code</label><input class="fi" name="code" maxlength="10" placeholder="MHP"></div>
+    </div>
+    <div class="fg"><label class="fl">Description</label><textarea class="ft" name="description" rows="3"></textarea></div>
+    <button type="submit" class="btn btn-danger">Create Project →</button>
+  </form>
+</div>
+{% endblock %}

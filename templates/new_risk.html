@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Register Risk — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr"><div class="hdr-row">
+  <div><h1>Register New Risk</h1><div class="sub">Document and assess a project risk</div></div>
+  <a href="{{ url_for('risk_register') }}" class="btn btn-ghost btn-sm">← Back</a>
+</div></div>
+<div class="card" style="max-width:720px">
+  <form method="POST">
+    <div class="g2">
+      <div class="fg"><label class="fl">Project *</label><select class="fs" name="project_id" required>{% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="fg"><label class="fl">Category</label><select class="fs" name="category">
+        <option value="technical">Technical</option><option value="schedule">Schedule</option><option value="budget">Budget</option>
+        <option value="resource">Resource</option><option value="scope">Scope</option><option value="external">External</option><option value="compliance">Compliance</option></select></div>
+    </div>
+    <div class="fg"><label class="fl">Risk Title *</label><input class="fi" name="title" required placeholder="e.g. HIPAA compliance gap in chat module"></div>
+    <div class="fg"><label class="fl">Description</label><textarea class="ft" name="description" placeholder="Detailed description of the risk and its context"></textarea></div>
+    <div class="g2">
+      <div class="fg">
+        <label class="fl">Probability (1–5)</label>
+        <div style="display:flex;gap:6px">
+          {% for i in range(1,6) %}
+          <label style="flex:1;text-align:center;cursor:pointer">
+            <input type="radio" name="probability" value="{{ i }}" {% if i == 3 %}checked{% endif %} style="display:none" onchange="this.parentElement.parentElement.querySelectorAll('label').forEach(l=>l.style.background='var(--bg3)');this.parentElement.style.background='var(--crimson-dim)'">
+            <div style="padding:10px;background:var(--bg3);border:1px solid var(--border);font-family:var(--mono);font-weight:700;font-size:16px;{% if i == 3 %}background:var(--crimson-dim){% endif %}">{{ i }}</div>
+            <div style="font-size:9px;color:var(--muted);margin-top:2px">{% if i==1 %}Rare{% elif i==2 %}Low{% elif i==3 %}Med{% elif i==4 %}High{% else %}Almost{% endif %}</div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="fg">
+        <label class="fl">Impact (1–5)</label>
+        <div style="display:flex;gap:6px">
+          {% for i in range(1,6) %}
+          <label style="flex:1;text-align:center;cursor:pointer">
+            <input type="radio" name="impact" value="{{ i }}" {% if i == 3 %}checked{% endif %} style="display:none" onchange="this.parentElement.parentElement.querySelectorAll('label').forEach(l=>l.style.background='var(--bg3)');this.parentElement.style.background='var(--crimson-dim)'">
+            <div style="padding:10px;background:var(--bg3);border:1px solid var(--border);font-family:var(--mono);font-weight:700;font-size:16px;{% if i == 3 %}background:var(--crimson-dim){% endif %}">{{ i }}</div>
+            <div style="font-size:9px;color:var(--muted);margin-top:2px">{% if i==1 %}Negl.{% elif i==2 %}Minor{% elif i==3 %}Mod.{% elif i==4 %}Major{% else %}Severe{% endif %}</div>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label class="fl">Risk Owner</label><input class="fi" name="owner" placeholder="Who owns this risk?"></div>
+      <div class="fg"><label class="fl">Response Strategy</label><select class="fs" name="response_strategy">
+        <option value="mitigate">Mitigate</option><option value="avoid">Avoid</option><option value="transfer">Transfer</option><option value="accept">Accept</option></select></div>
+    </div>
+    <div class="fg"><label class="fl">Trigger Condition</label><input class="fi" name="trigger" placeholder="What event would trigger this risk?"></div>
+    <div class="fg"><label class="fl">Contingency Plan</label><textarea class="ft" name="contingency_plan" placeholder="What's the fallback plan if this risk materializes?" rows="2"></textarea></div>
+    <div class="g2">
+      <div class="fg"><label class="fl">Identified Date</label><input class="fi" type="date" name="identified_date"></div>
+      <div class="fg"><label class="fl">Next Review Date</label><input class="fi" type="date" name="review_date"></div>
+    </div>
+    <button type="submit" class="btn btn-danger">Register Risk →</button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr">
+  <div class="hdr-row">
+    <div><h1>Risk Command Center</h1><div class="sub">Real-time risk posture across all projects</div></div>
+    <div style="display:flex;gap:8px">
+      <a href="{{ url_for('new_risk') }}" class="btn btn-danger btn-sm">+ Register Risk</a>
+      <a href="{{ url_for('new_decision') }}" class="btn btn-ghost btn-sm">+ Log Decision</a>
+    </div>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat red"><div class="stat-label">Open Risks</div><div class="stat-val" style="color:var(--crimson2)">{{ open_risks|length }}</div><div class="stat-note">{{ critical|length }} critical/high</div></div>
+  <div class="stat orange"><div class="stat-label">Avg Risk Score</div><div class="stat-val" style="color:var(--orange)">{{ '%.1f'|format(open_risks|map(attribute='risk_score')|list|sum / (open_risks|length or 1)) }}</div><div class="stat-note">of 25 max</div></div>
+  <div class="stat blue"><div class="stat-label">Decisions</div><div class="stat-val" style="color:var(--blue)">{{ recent_decisions|length }}</div></div>
+  <div class="stat yellow"><div class="stat-label">Overdue Actions</div><div class="stat-val" style="color:{% if overdue_mitigations|length > 0 %}var(--yellow){% else %}var(--green){% endif %}">{{ overdue_mitigations|length }}</div></div>
+</div>
+
+<div class="g7-3" style="margin-bottom:16px">
+  <!-- 5×5 Heat Matrix -->
+  <div class="card">
+    <div class="card-title">Probability × Impact Heat Matrix<span class="ct-line"></span></div>
+    <div class="heat-grid">
+      {% set cell_colors = {0:'var(--bg3)', 1:'rgba(34,197,94,.15)', 2:'rgba(234,179,8,.2)', 3:'rgba(249,115,22,.25)', 4:'rgba(239,68,68,.3)', 5:'rgba(239,68,68,.5)'} %}
+      {% for row in range(5) %}
+      <div class="heat-label" style="font-size:10px;font-family:var(--mono)">{{ 5 - row }}</div>
+      {% for col in range(5) %}
+      {% set count = heat_matrix[row][col] %}
+      {% set score = (5 - row) * (col + 1) %}
+      {% set intensity = 0 %}
+      {% if score >= 20 %}{% set intensity = 5 %}{% elif score >= 15 %}{% set intensity = 4 %}{% elif score >= 10 %}{% set intensity = 3 %}{% elif score >= 5 %}{% set intensity = 2 %}{% elif score >= 1 %}{% set intensity = 1 %}{% endif %}
+      <div class="heat-cell" style="background:{{ cell_colors[intensity] }};{% if count > 0 %}border:1px solid rgba(239,68,68,.3){% endif %}" title="P:{{ col+1 }} × I:{{ 5-row }} = {{ score }}{% if count > 0 %} ({{ count }} risk{{ 's' if count > 1 }}){% endif %}">
+        {% if count > 0 %}<span style="color:{% if score >= 15 %}var(--crimson2){% elif score >= 8 %}var(--orange){% else %}var(--yellow){% endif %}">{{ count }}</span>{% endif %}
+      </div>
+      {% endfor %}
+      {% endfor %}
+      <div></div>
+      {% for i in range(1,6) %}<div class="heat-label" style="font-size:10px;font-family:var(--mono)">{{ i }}</div>{% endfor %}
+    </div>
+    <div style="display:flex;justify-content:space-between;margin-top:8px;padding:0 36px">
+      <span style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">← Low Probability</span>
+      <span style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">High Probability →</span>
+    </div>
+    <div style="text-align:center;margin-top:-60px;margin-bottom:52px">
+      <span style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;writing-mode:vertical-rl;position:absolute;left:14px;top:50%">Impact ↑</span>
+    </div>
+  </div>
+
+  <!-- Critical Risks -->
+  <div class="card">
+    <div class="card-title" style="color:var(--crimson2)">⚠ Critical Risks<span class="ct-line"></span></div>
+    {% if critical %}
+    {% for r in critical[:6] %}
+    <a href="{{ url_for('risk_detail', rid=r.id) }}" style="display:block;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;color:var(--text)">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span class="badge b-{{ r.severity }}">{{ r.risk_score }}</span>
+        <span style="font-size:13px;font-weight:500">{{ r.title[:40] }}{% if r.title|length > 40 %}…{% endif %}</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted)">{{ r.category }} · {{ r.owner or 'unassigned' }}</div>
+    </a>
+    {% endfor %}
+    {% else %}
+    <div style="padding:24px;text-align:center;color:var(--muted);font-size:12px">No critical risks — well done.</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="g2" style="margin-bottom:16px">
+  <!-- Risk Trend -->
+  <div class="card">
+    <div class="card-title">Risk Trend (6 Weeks)<span class="ct-line"></span></div>
+    <div class="chart-box"><canvas id="trendChart"></canvas></div>
+  </div>
+  <!-- Risk by Category -->
+  <div class="card">
+    <div class="card-title">Risks by Category<span class="ct-line"></span></div>
+    <div class="chart-box"><canvas id="catChart"></canvas></div>
+  </div>
+</div>
+
+<!-- Recent Decisions -->
+<div class="card">
+  <div class="card-title">Recent Decisions<span class="ct-line"></span></div>
+  <table>
+    <thead><tr><th>Decision</th><th>Status</th><th>Urgency</th><th>Category</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+    {% for d in recent_decisions[:6] %}
+    <tr>
+      <td style="font-weight:500">{{ d.title[:50] }}{% if d.title|length > 50 %}…{% endif %}</td>
+      <td><span class="badge b-{{ d.status }}">{{ d.status }}</span></td>
+      <td><span class="badge b-{% if d.urgency == 'critical' %}critical{% elif d.urgency == 'high' %}high{% else %}low{% endif %}">{{ d.urgency }}</span></td>
+      <td style="color:var(--text2);font-size:12px">{{ d.category }}</td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">{{ d.decision_date.strftime('%b %d') if d.decision_date else '—' }}</td>
+      <td><a href="{{ url_for('decision_detail', did=d.id) }}" class="btn btn-ghost btn-sm">View</a></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if overdue_mitigations %}
+<div class="card" style="border-left:3px solid var(--yellow)">
+  <div class="card-title" style="color:var(--yellow)">⏰ Overdue Mitigations<span class="ct-line"></span></div>
+  {% for m in overdue_mitigations[:5] %}
+  <div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)">
+    <span class="overdue-pulse"></span>
+    <div style="flex:1"><div style="font-size:13px">{{ m.action[:60] }}{% if m.action|length > 60 %}…{% endif %}</div><div style="font-size:11px;color:var(--muted)">{{ m.owner or 'unassigned' }} · due {{ m.deadline.strftime('%b %d') if m.deadline else 'N/A' }}</div></div>
+    <a href="{{ url_for('risk_detail', rid=m.risk_id) }}" class="btn btn-ghost btn-sm">→</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+const tl = {{ trend_labels|tojson }}, to = {{ trend_opened|tojson }}, tc = {{ trend_closed|tojson }};
+new Chart(document.getElementById('trendChart'),{type:'line',data:{labels:tl,datasets:[
+  {label:'Opened',data:to,borderColor:'#ef4444',backgroundColor:'rgba(239,68,68,.1)',fill:true,tension:.3,pointRadius:3,borderWidth:2},
+  {label:'Closed',data:tc,borderColor:'#22c55e',backgroundColor:'rgba(34,197,94,.1)',fill:true,tension:.3,pointRadius:3,borderWidth:2}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#8b8990',font:{family:'Inter',size:11}}}},
+  scales:{x:{grid:{color:'rgba(148,163,184,.05)'},ticks:{color:'#5a585f',font:{family:'JetBrains Mono',size:10}}},y:{grid:{color:'rgba(148,163,184,.05)'},ticks:{color:'#5a585f',font:{family:'JetBrains Mono',size:10},stepSize:1}}}}});
+const cc = {{ cat_counts|tojson }};
+const catLabels=Object.keys(cc),catVals=Object.values(cc);
+const catCols=['#ef4444','#f97316','#eab308','#3b82f6','#a855f7','#22c55e','#94a3b8'];
+new Chart(document.getElementById('catChart'),{type:'bar',data:{labels:catLabels,datasets:[{data:catVals,backgroundColor:catCols.slice(0,catLabels.length),borderWidth:0,borderRadius:2}]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+  scales:{x:{grid:{color:'rgba(148,163,184,.05)'},ticks:{color:'#5a585f',font:{family:'JetBrains Mono',size:10},stepSize:1}},y:{grid:{display:false},ticks:{color:'#8b8990',font:{family:'Inter',size:11}}}}}});
+</script>
+{% endblock %}

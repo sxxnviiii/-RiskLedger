@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Decision Log — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr"><div class="hdr-row">
+  <div><h1>Decision Journal</h1><div class="sub">{{ decisions|length }} decisions logged — track context, rationale, and outcomes</div></div>
+  <a href="{{ url_for('new_decision') }}" class="btn btn-danger btn-sm">+ Log Decision</a>
+</div></div>
+<div class="card">
+  <table>
+    <thead><tr><th>Decision</th><th>Project</th><th>Category</th><th>Status</th><th>Outcome</th><th>Urgency</th><th>Date</th><th></th></tr></thead>
+    <tbody>
+    {% for d in decisions %}
+    <tr>
+      <td><div style="font-weight:500">{{ d.title[:50] }}{% if d.title|length > 50 %}…{% endif %}</div><div style="font-size:11px;color:var(--muted);margin-top:2px">{{ d.decision_made[:50] if d.decision_made else '' }}{% if d.decision_made and d.decision_made|length > 50 %}…{% endif %}</div></td>
+      <td style="font-size:12px;color:var(--text2)">{{ d.project.code if d.project else '—' }}</td>
+      <td style="font-size:12px;color:var(--text2)">{{ d.category }}</td>
+      <td><span class="badge b-{{ d.status }}">{{ d.status }}</span></td>
+      <td>{% if d.outcome_status %}<span class="badge b-{{ d.outcome_status }}">{{ d.outcome_status }}</span>{% else %}<span class="badge b-pending">pending</span>{% endif %}</td>
+      <td><span class="badge b-{% if d.urgency in ('critical','high') %}critical{% else %}low{% endif %}">{{ d.urgency }}</span></td>
+      <td style="font-family:var(--mono);font-size:11px;color:var(--muted)">{{ d.decision_date.strftime('%b %d') if d.decision_date else '—' }}</td>
+      <td><a href="{{ url_for('decision_detail', did=d.id) }}" class="btn btn-ghost btn-sm">→</a></td>
+    </tr>
+    {% endfor %}
+    {% if not decisions %}<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--muted)">No decisions logged yet.</td></tr>{% endif %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

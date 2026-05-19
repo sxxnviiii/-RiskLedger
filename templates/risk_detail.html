@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}{{ risk.title }} — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr"><div class="hdr-row">
+  <div>
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+      <span class="badge b-{{ risk.severity }}" style="font-size:12px;padding:4px 12px">{{ risk.risk_score }} RISK SCORE</span>
+      <span class="badge b-{{ risk.status }}">{{ risk.status }}</span>
+    </div>
+    <h1>{{ risk.title }}</h1>
+    <div class="sub">{{ risk.project.name }} · {{ risk.category }} · owned by {{ risk.owner or 'unassigned' }}</div>
+  </div>
+  <a href="{{ url_for('risk_register') }}" class="btn btn-ghost btn-sm">← Register</a>
+</div></div>
+
+<div class="g7-3" style="margin-bottom:16px">
+  <div>
+    <!-- Risk Details -->
+    <div class="card">
+      <div class="card-title">Risk Assessment<span class="ct-line"></span></div>
+      <div style="font-size:14px;line-height:1.7;color:var(--text2);margin-bottom:20px">{{ risk.description }}</div>
+      <div class="g3" style="margin-bottom:16px">
+        <div style="text-align:center;padding:16px;background:var(--bg3)">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px;font-weight:600">Probability</div>
+          <div style="font-family:var(--mono);font-size:32px;font-weight:700;color:{{ risk.risk_score|severity_color }}">{{ risk.probability }}</div>
+          <div style="font-size:10px;color:var(--muted)">/5</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:var(--bg3)">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px;font-weight:600">Impact</div>
+          <div style="font-family:var(--mono);font-size:32px;font-weight:700;color:{{ risk.risk_score|severity_color }}">{{ risk.impact }}</div>
+          <div style="font-size:10px;color:var(--muted)">/5</div>
+        </div>
+        <div style="text-align:center;padding:16px;background:var(--bg3)">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px;font-weight:600">Score</div>
+          <div style="font-family:var(--mono);font-size:32px;font-weight:700;color:{{ risk.risk_score|severity_color }}">{{ risk.risk_score }}</div>
+          <div style="font-size:10px;color:var(--muted)">/25</div>
+        </div>
+      </div>
+      {% if risk.residual_probability and risk.residual_impact %}
+      <div style="padding:12px 16px;background:rgba(34,197,94,.06);border-left:3px solid var(--green);margin-bottom:16px">
+        <span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--green);font-weight:600">Residual Risk:</span>
+        <span style="font-family:var(--mono);font-weight:700;color:var(--green);margin-left:8px">{{ risk.residual_probability }} × {{ risk.residual_impact }} = {{ risk.residual_score }}</span>
+        <span style="font-size:11px;color:var(--muted);margin-left:8px">(reduced from {{ risk.risk_score }})</span>
+      </div>
+      {% endif %}
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 20px;font-size:13px">
+        <span style="color:var(--muted);font-weight:500">Trigger:</span><span>{{ risk.trigger or '—' }}</span>
+        <span style="color:var(--muted);font-weight:500">Strategy:</span><span>{{ risk.response_strategy or '—' }}</span>
+        <span style="color:var(--muted);font-weight:500">Contingency:</span><span>{{ risk.contingency_plan or '—' }}</span>
+        <span style="color:var(--muted);font-weight:500">Identified:</span><span style="font-family:var(--mono);font-size:12px">{{ risk.identified_date.strftime('%b %d, %Y') if risk.identified_date else '—' }}</span>
+        <span style="color:var(--muted);font-weight:500">Next Review:</span><span style="font-family:var(--mono);font-size:12px">{{ risk.review_date.strftime('%b %d, %Y') if risk.review_date else '—' }}{% if risk.needs_review %} <span class="overdue-pulse" style="margin-left:6px"></span>{% endif %}</span>
+      </div>
+    </div>
+
+    <!-- Mitigations -->
+    <div class="card">
+      <div class="card-title">Mitigation Plan<span class="ct-line"></span></div>
+      {% for m in mitigations %}
+      <div style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid var(--border)">
+        <div style="width:24px;text-align:center;flex-shrink:0">
+          {% if m.status == 'completed' %}<span style="color:var(--green)">✓</span>
+          {% elif m.is_overdue %}<span class="overdue-pulse"></span>
+          {% elif m.status == 'in_progress' %}<span style="color:var(--blue)">●</span>
+          {% else %}<span style="color:var(--muted)">○</span>{% endif %}
+        </div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:500;{% if m.status == 'completed' %}text-decoration:line-through;color:var(--muted){% endif %}">{{ m.action }}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:3px">
+            {{ m.owner or 'Unassigned' }} · due {{ m.deadline.strftime('%b %d') if m.deadline else 'N/A' }}
+            {% if m.effectiveness %} · effectiveness: <span class="badge b-{% if m.effectiveness == 'high' %}positive{% elif m.effectiveness == 'medium' %}neutral{% else %}negative{% endif %}">{{ m.effectiveness }}</span>{% endif %}
+            {% if m.is_overdue %} · <span style="color:var(--crimson2)">OVERDUE</span>{% endif %}
+          </div>
+        </div>
+        {% if m.status != 'completed' and m.status != 'cancelled' %}
+        <form action="{{ url_for('update_mitigation', mid=m.id) }}" method="POST" style="display:flex;gap:4px;align-items:start">
+          <select name="status" class="fs" style="width:auto;padding:4px 8px;font-size:10px">
+            <option value="pending" {% if m.status=='pending' %}selected{% endif %}>Pending</option>
+            <option value="in_progress" {% if m.status=='in_progress' %}selected{% endif %}>In Progress</option>
+            <option value="completed">Completed</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <select name="effectiveness" class="fs" style="width:auto;padding:4px 8px;font-size:10px">
+            <option value="">Eff.</option><option value="high">High</option><option value="medium">Med</option><option value="low">Low</option>
+          </select>
+          <button type="submit" class="btn btn-ghost btn-sm" style="padding:4px 8px">↻</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endfor %}
+      <!-- Add mitigation -->
+      <form action="{{ url_for('new_mitigation', rid=risk.id) }}" method="POST" style="margin-top:14px">
+        <div class="g2">
+          <div class="fg"><label class="fl">Action</label><input class="fi" name="action" required placeholder="Mitigation action"></div>
+          <div style="display:flex;gap:8px">
+            <div class="fg" style="flex:1"><label class="fl">Owner</label><input class="fi" name="owner" placeholder="Who?"></div>
+            <div class="fg" style="flex:1"><label class="fl">Deadline</label><input class="fi" type="date" name="deadline"></div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-ghost btn-sm">+ Add Mitigation</button>
+      </form>
+    </div>
+
+    <!-- Linked Decisions -->
+    {% if linked_decisions %}
+    <div class="card">
+      <div class="card-title">Linked Decisions<span class="ct-line"></span></div>
+      {% for d in linked_decisions %}
+      <a href="{{ url_for('decision_detail', did=d.id) }}" style="display:block;padding:10px 0;border-bottom:1px solid var(--border);text-decoration:none;color:var(--text)">
+        <div style="font-weight:500">{{ d.title }}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px">{{ d.status }} · {{ d.decision_date.strftime('%b %d') if d.decision_date else '' }}</div>
+      </a>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right column: Update form + audit -->
+  <div>
+    <div class="card">
+      <div class="card-title">Update Risk<span class="ct-line"></span></div>
+      <form action="{{ url_for('update_risk', rid=risk.id) }}" method="POST">
+        <div class="fg"><label class="fl">Status</label><select class="fs" name="status">
+          {% for v in ['open','mitigating','accepted','transferred','closed'] %}<option value="{{ v }}" {% if risk.status==v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="g2">
+          <div class="fg"><label class="fl">Probability</label><select class="fs" name="probability">{% for i in range(1,6) %}<option value="{{ i }}" {% if risk.probability==i %}selected{% endif %}>{{ i }}</option>{% endfor %}</select></div>
+          <div class="fg"><label class="fl">Impact</label><select class="fs" name="impact">{% for i in range(1,6) %}<option value="{{ i }}" {% if risk.impact==i %}selected{% endif %}>{{ i }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="g2">
+          <div class="fg"><label class="fl">Residual P</label><select class="fs" name="residual_probability"><option value="">—</option>{% for i in range(1,6) %}<option value="{{ i }}" {% if risk.residual_probability==i %}selected{% endif %}>{{ i }}</option>{% endfor %}</select></div>
+          <div class="fg"><label class="fl">Residual I</label><select class="fs" name="residual_impact"><option value="">—</option>{% for i in range(1,6) %}<option value="{{ i }}" {% if risk.residual_impact==i %}selected{% endif %}>{{ i }}</option>{% endfor %}</select></div>
+        </div>
+        <div class="fg"><label class="fl">Note</label><textarea class="ft" name="update_note" rows="2" placeholder="What changed?"></textarea></div>
+        <button type="submit" class="btn btn-danger btn-sm" style="width:100%">Update Risk</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Audit Trail<span class="ct-line"></span></div>
+      {% for h in history[:10] %}
+      <div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px">
+        <div style="color:var(--text2)"><strong>{{ h.field_changed }}</strong>: {{ h.old_value or '—' }} → {{ h.new_value }}</div>
+        <div style="color:var(--muted);font-size:10px;margin-top:2px">{{ h.changed_by }} · {{ h.changed_at|timeago }}{% if h.note %} · {{ h.note }}{% endif %}</div>
+      </div>
+      {% endfor %}
+      {% if not history %}<div style="padding:16px;text-align:center;color:var(--muted);font-size:12px">No audit entries yet</div>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

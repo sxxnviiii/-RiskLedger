@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RiskLedger — Sign In</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0a0a0c;--bg2:#111114;--bg3:#18181c;--text:#e8e6e3;--text2:#8b8990;--muted:#5a585f;--crimson:#dc2626;--crimson2:#ef4444;--crimson-dim:rgba(220,38,38,.08);--border:rgba(148,163,184,.08);--head:'Space Grotesk',sans-serif;--body:'Inter',sans-serif;--mono:'JetBrains Mono',monospace}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--body);background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center}
+.wrap{width:100%;max-width:400px;padding:20px}
+.brand{margin-bottom:40px}
+.brand-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.brand-icon{width:28px;height:28px;background:var(--crimson);display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:16px;font-weight:700;color:var(--bg)}
+.brand h1{font-family:var(--head);font-size:28px;font-weight:700;letter-spacing:-0.5px}
+.brand p{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:3px;font-weight:500}
+.card{background:var(--bg2);border:1px solid var(--border);padding:32px;border-top:2px solid var(--crimson)}
+.card h2{font-family:var(--head);font-size:20px;margin-bottom:4px;font-weight:600}
+.card .sub{color:var(--text2);font-size:12px;margin-bottom:24px}
+.fg{margin-bottom:18px}
+.fl{display:block;font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.fi{width:100%;padding:10px 12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--body);font-size:14px}
+.fi:focus{outline:none;border-color:var(--crimson);box-shadow:0 0 0 2px var(--crimson-dim)}
+.btn{width:100%;padding:12px;background:var(--crimson);color:#fff;border:1px solid var(--crimson);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--body);text-transform:uppercase;letter-spacing:1px;margin-top:6px}
+.btn:hover{background:var(--crimson2)}
+.foot{text-align:center;margin-top:16px;font-size:12px;color:var(--text2)}.foot a{color:var(--crimson2)}
+.demo{margin-top:14px;padding:10px;background:var(--crimson-dim);font-size:11px;color:var(--text2);border:1px solid rgba(220,38,38,.12);text-align:center}
+.demo strong{color:var(--crimson2);font-family:var(--mono)}
+.flash{padding:8px 12px;font-size:12px;margin-bottom:14px;background:rgba(239,68,68,.06);color:var(--crimson2);border-left:3px solid var(--crimson)}
+</style></head><body>
+<div class="wrap">
+  <div class="brand"><div class="brand-row"><div class="brand-icon">R</div><h1>RiskLedger</h1></div><p>Risk & Decision Intelligence</p></div>
+  <div class="card">
+    <h2>Sign In</h2><div class="sub">Access your risk workspace</div>
+    {% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}{% for c,m in messages %}<div class="flash">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
+    <form method="POST">
+      <div class="fg"><label class="fl">Username</label><input class="fi" name="username" required autofocus></div>
+      <div class="fg"><label class="fl">Password</label><input class="fi" type="password" name="password" required></div>
+      <button type="submit" class="btn">Sign In →</button>
+    </form>
+    <div class="demo">Demo: <strong>saanvi</strong> / <strong>password123</strong></div>
+  </div>
+  <div class="foot">New? <a href="{{ url_for('register') }}">Create account</a></div>
+</div>
+</body></html>

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}{{ decision.title }} — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr"><div class="hdr-row">
+  <div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+      <span class="badge b-{{ decision.status }}">{{ decision.status }}</span>
+      <span class="badge b-{% if decision.urgency in ('critical','high') %}critical{% else %}low{% endif %}">{{ decision.urgency }}</span>
+      {% if decision.outcome_status %}<span class="badge b-{{ decision.outcome_status }}">outcome: {{ decision.outcome_status }}</span>{% endif %}
+    </div>
+    <h1>{{ decision.title }}</h1>
+    <div class="sub">{{ decision.project.name if decision.project else '' }} · {{ decision.category }} · by {{ decision.decision_maker or 'TBD' }}</div>
+  </div>
+  <a href="{{ url_for('decision_log') }}" class="btn btn-ghost btn-sm">← Decisions</a>
+</div></div>
+
+<div class="g7-3">
+  <div>
+    <div class="card">
+      <div class="card-title">Decision Record<span class="ct-line"></span></div>
+      {% if decision.context %}
+      <div style="margin-bottom:20px">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;margin-bottom:6px">Context</div>
+        <div style="font-size:14px;line-height:1.7;color:var(--text2)">{{ decision.context }}</div>
+      </div>
+      {% endif %}
+      {% if decision.options_considered %}
+      <div style="margin-bottom:20px">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;margin-bottom:6px">Options Considered</div>
+        <div style="font-size:14px;line-height:1.7;color:var(--text2);white-space:pre-line">{{ decision.options_considered }}</div>
+      </div>
+      {% endif %}
+      {% if decision.decision_made %}
+      <div style="margin-bottom:20px;padding:14px 18px;background:var(--crimson-dim);border-left:3px solid var(--crimson)">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--crimson2);font-weight:600;margin-bottom:6px">Decision</div>
+        <div style="font-size:15px;font-weight:500;line-height:1.6">{{ decision.decision_made }}</div>
+      </div>
+      {% endif %}
+      {% if decision.rationale %}
+      <div style="margin-bottom:20px">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;margin-bottom:6px">Rationale</div>
+        <div style="font-size:14px;line-height:1.7;color:var(--text2)">{{ decision.rationale }}</div>
+      </div>
+      {% endif %}
+      {% if decision.impact %}
+      <div style="margin-bottom:20px">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;margin-bottom:6px">Expected Impact</div>
+        <div style="font-size:14px;line-height:1.7;color:var(--text2)">{{ decision.impact }}</div>
+      </div>
+      {% endif %}
+      {% if decision.outcome %}
+      <div style="padding:14px 18px;background:rgba(34,197,94,.06);border-left:3px solid var(--green)">
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--green);font-weight:600;margin-bottom:6px">Actual Outcome</div>
+        <div style="font-size:14px;line-height:1.7">{{ decision.outcome }}</div>
+      </div>
+      {% endif %}
+    </div>
+    {% if decision.linked_risk %}
+    <div class="card">
+      <div class="card-title">Linked Risk<span class="ct-line"></span></div>
+      <a href="{{ url_for('risk_detail', rid=decision.linked_risk.id) }}" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)">
+        <span class="badge b-{{ decision.linked_risk.severity }}" style="font-size:12px">{{ decision.linked_risk.risk_score }}</span>
+        <div><div style="font-weight:500">{{ decision.linked_risk.title }}</div><div style="font-size:11px;color:var(--muted)">{{ decision.linked_risk.status }} · {{ decision.linked_risk.category }}</div></div>
+      </a>
+    </div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title">Details<span class="ct-line"></span></div>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:12px">
+        <span style="color:var(--muted)">Maker</span><span>{{ decision.decision_maker or '—' }}</span>
+        <span style="color:var(--muted)">Consulted</span><span>{{ decision.stakeholders_consulted or '—' }}</span>
+        <span style="color:var(--muted)">Date</span><span style="font-family:var(--mono);font-size:11px">{{ decision.decision_date.strftime('%b %d, %Y') if decision.decision_date else '—' }}</span>
+        <span style="color:var(--muted)">Review</span><span style="font-family:var(--mono);font-size:11px">{{ decision.review_date.strftime('%b %d, %Y') if decision.review_date else '—' }}</span>
+      </div>
+    </div>
+    {% if not decision.outcome %}
+    <div class="card">
+      <div class="card-title">Record Outcome<span class="ct-line"></span></div>
+      <form action="{{ url_for('update_decision_outcome', did=decision.id) }}" method="POST">
+        <div class="fg"><label class="fl">Outcome</label><textarea class="ft" name="outcome" rows="3" placeholder="What actually happened?"></textarea></div>
+        <div class="fg"><label class="fl">Outcome Assessment</label><select class="fs" name="outcome_status">
+          <option value="positive">Positive</option><option value="neutral" selected>Neutral</option><option value="negative">Negative</option></select></div>
+        <div class="fg"><label class="fl">Update Status</label><select class="fs" name="status">
+          {% for v in ['proposed','approved','implemented','reversed','deferred'] %}<option value="{{ v }}" {% if decision.status==v %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <button type="submit" class="btn btn-danger btn-sm" style="width:100%">Record Outcome</button>
+      </form>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

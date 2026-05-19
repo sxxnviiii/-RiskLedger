@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Log Decision — RiskLedger{% endblock %}
+{% block content %}
+<div class="page-hdr"><div class="hdr-row">
+  <div><h1>Log Decision</h1><div class="sub">Document the context, options, rationale, and expected impact</div></div>
+  <a href="{{ url_for('decision_log') }}" class="btn btn-ghost btn-sm">← Back</a>
+</div></div>
+<div class="card" style="max-width:740px">
+  <form method="POST">
+    <div class="g2">
+      <div class="fg"><label class="fl">Project *</label><select class="fs" name="project_id" required>{% for p in projects %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+      <div class="fg"><label class="fl">Category</label><select class="fs" name="category">
+        <option value="technical">Technical</option><option value="architecture">Architecture</option><option value="resource">Resource</option><option value="schedule">Schedule</option><option value="budget">Budget</option><option value="process">Process</option></select></div>
+    </div>
+    <div class="fg"><label class="fl">Decision Title *</label><input class="fi" name="title" required placeholder="e.g. Adopt modular monolith over microservices"></div>
+    <div class="fg"><label class="fl">Context — Why is this decision needed?</label><textarea class="ft" name="context" rows="3" placeholder="What problem or opportunity triggered this decision?"></textarea></div>
+    <div class="fg"><label class="fl">Options Considered</label><textarea class="ft" name="options_considered" rows="3" placeholder="List the options evaluated (one per line)"></textarea></div>
+    <div class="fg"><label class="fl">Decision Made</label><textarea class="ft" name="decision_made" rows="2" placeholder="The chosen option"></textarea></div>
+    <div class="fg"><label class="fl">Rationale</label><textarea class="ft" name="rationale" rows="3" placeholder="Why this option? What tradeoffs were accepted?"></textarea></div>
+    <div class="fg"><label class="fl">Expected Impact</label><textarea class="ft" name="impact" rows="2" placeholder="What outcomes do we expect?"></textarea></div>
+    <div class="g2">
+      <div class="fg"><label class="fl">Decision Maker</label><input class="fi" name="decision_maker" placeholder="Who made the final call?"></div>
+      <div class="fg"><label class="fl">Stakeholders Consulted</label><input class="fi" name="stakeholders_consulted" placeholder="Who was consulted?"></div>
+    </div>
+    <div class="g3">
+      <div class="fg"><label class="fl">Status</label><select class="fs" name="status"><option value="proposed">Proposed</option><option value="approved">Approved</option><option value="implemented">Implemented</option><option value="deferred">Deferred</option></select></div>
+      <div class="fg"><label class="fl">Urgency</label><select class="fs" name="urgency"><option value="critical">Critical</option><option value="high">High</option><option value="normal" selected>Normal</option><option value="low">Low</option></select></div>
+      <div class="fg"><label class="fl">Decision Date</label><input class="fi" type="date" name="decision_date"></div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label class="fl">Linked Risk (optional)</label><select class="fs" name="linked_risk_id"><option value="">None</option>{% for r in risks %}<option value="{{ r.id }}">{{ r.title[:50] }} (score: {{ r.risk_score }})</option>{% endfor %}</select></div>
+      <div class="fg"><label class="fl">Review Date</label><input class="fi" type="date" name="review_date"></div>
+    </div>
+    <button type="submit" class="btn btn-danger">Log Decision →</button>
+  </form>
+</div>
+{% endblock %}

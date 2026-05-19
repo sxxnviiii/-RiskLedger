@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}RiskLedger{% endblock %}</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0a0a0c;--bg2:#111114;--bg3:#18181c;--bg4:#1f1f24;
+  --text:#e8e6e3;--text2:#8b8990;--muted:#5a585f;
+  --crimson:#dc2626;--crimson2:#ef4444;--crimson-dim:rgba(220,38,38,.08);
+  --steel:#94a3b8;--steel2:#cbd5e1;
+  --orange:#f97316;--yellow:#eab308;--green:#22c55e;--blue:#3b82f6;--purple:#a855f7;
+  --border:rgba(148,163,184,.08);--border2:rgba(148,163,184,.15);
+  --radius:4px;--radius-lg:8px;
+  --head:'Space Grotesk',system-ui,sans-serif;--body:'Inter',system-ui,sans-serif;--mono:'JetBrains Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--body);background:var(--bg);color:var(--text);min-height:100vh;font-weight:400;font-size:13px}
+::selection{background:var(--crimson-dim);color:var(--crimson2)}
+a{color:var(--steel);text-decoration:none;transition:.15s}a:hover{color:var(--text)}
+
+.layout{display:flex;min-height:100vh}
+
+/* ── Top bar instead of sidebar — brutalist horizontal nav ── */
+.topbar{position:fixed;top:0;left:0;right:0;height:52px;background:var(--bg2);border-bottom:2px solid var(--crimson);z-index:100;display:flex;align-items:center;padding:0 28px;gap:24px}
+.logo{font-family:var(--head);font-size:18px;font-weight:700;color:var(--crimson2);letter-spacing:-0.5px;display:flex;align-items:center;gap:8px}
+.logo-icon{width:22px;height:22px;background:var(--crimson);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--bg)}
+.nav-links{display:flex;gap:4px;margin-left:16px}
+a.nav-item{padding:8px 14px;font-size:12px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:1.5px;border:1px solid transparent;transition:.15s}
+a.nav-item:hover{color:var(--text);background:var(--bg3);border-color:var(--border)}
+a.nav-item.active{color:var(--crimson2);border-bottom:2px solid var(--crimson);background:var(--crimson-dim)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.user-tag{font-family:var(--mono);font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px}
+.user-dot{width:8px;height:8px;border-radius:50%;background:var(--green)}
+
+.main{margin-top:52px;padding:32px 36px;max-width:1400px;width:100%}
+
+/* ── Page header ── */
+.page-hdr{margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid var(--border)}
+.page-hdr h1{font-family:var(--head);font-size:28px;font-weight:700;letter-spacing:-0.5px;line-height:1}
+.page-hdr .sub{color:var(--text2);font-size:13px;margin-top:6px}
+.hdr-row{display:flex;justify-content:space-between;align-items:flex-end}
+
+/* ── Stat blocks ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:24px}
+.stat{background:var(--bg2);border:1px solid var(--border);padding:18px 20px;position:relative;overflow:hidden}
+.stat::after{content:'';position:absolute;top:0;left:0;width:3px;height:100%}
+.stat.red::after{background:var(--crimson)}.stat.orange::after{background:var(--orange)}.stat.yellow::after{background:var(--yellow)}.stat.green::after{background:var(--green)}.stat.blue::after{background:var(--blue)}
+.stat-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);font-weight:600;margin-bottom:6px}
+.stat-val{font-family:var(--mono);font-size:28px;font-weight:700;letter-spacing:-1px;line-height:1}
+.stat-note{font-size:11px;color:var(--text2);margin-top:4px}
+
+/* ── Cards ── */
+.card{background:var(--bg2);border:1px solid var(--border);padding:22px;margin-bottom:16px}
+.card-title{font-family:var(--head);font-size:11px;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card-title .ct-line{flex:1;height:1px;background:var(--border)}
+
+/* ── Buttons ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;text-decoration:none;border:1px solid;font-family:var(--body);transition:.15s;text-transform:uppercase;letter-spacing:0.8px}
+.btn-danger{background:var(--crimson);color:#fff;border-color:var(--crimson)}.btn-danger:hover{background:var(--crimson2)}
+.btn-ghost{background:transparent;color:var(--text2);border-color:var(--border)}.btn-ghost:hover{border-color:var(--border2);color:var(--text)}
+.btn-sm{padding:5px 12px;font-size:11px}
+
+/* ── Forms ── */
+.fg{margin-bottom:16px}
+.fl{display:block;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:6px;font-weight:600}
+.fi,.fs,.ft{width:100%;padding:9px 12px;background:var(--bg3);border:1px solid var(--border);color:var(--text);font-family:var(--body);font-size:13px;transition:.15s}
+.fi:focus,.fs:focus,.ft:focus{outline:none;border-color:var(--crimson);box-shadow:0 0 0 2px var(--crimson-dim)}
+.ft{min-height:80px;resize:vertical}
+.fs{cursor:pointer}
+
+/* ── Tables ── */
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);padding:10px 14px;border-bottom:2px solid var(--border2);font-weight:600;font-family:var(--head)}
+td{padding:12px 14px;border-bottom:1px solid var(--border);font-size:13px}
+tr:hover td{background:var(--crimson-dim)}
+
+/* ── Badges ── */
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px;font-family:var(--mono)}
+.b-critical{background:rgba(239,68,68,.15);color:#ef4444;border:1px solid rgba(239,68,68,.2)}
+.b-high{background:rgba(249,115,22,.12);color:#f97316;border:1px solid rgba(249,115,22,.2)}
+.b-medium{background:rgba(234,179,8,.1);color:#eab308;border:1px solid rgba(234,179,8,.2)}
+.b-low{background:rgba(107,114,128,.1);color:#9ca3af;border:1px solid rgba(107,114,128,.2)}
+.b-open{background:rgba(59,130,246,.1);color:#60a5fa;border:1px solid rgba(59,130,246,.2)}
+.b-mitigating{background:rgba(168,85,247,.1);color:#c084fc;border:1px solid rgba(168,85,247,.2)}
+.b-accepted{background:rgba(234,179,8,.1);color:#eab308;border:1px solid rgba(234,179,8,.2)}
+.b-closed{background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.b-transferred{background:rgba(148,163,184,.1);color:#94a3b8;border:1px solid rgba(148,163,184,.2)}
+.b-positive{background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.b-neutral{background:rgba(148,163,184,.1);color:#94a3b8;border:1px solid rgba(148,163,184,.2)}
+.b-negative{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.2)}
+.b-proposed{background:rgba(59,130,246,.1);color:#60a5fa;border:1px solid rgba(59,130,246,.2)}
+.b-approved{background:rgba(168,85,247,.1);color:#c084fc;border:1px solid rgba(168,85,247,.2)}
+.b-implemented{background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.b-reversed{background:rgba(239,68,68,.12);color:#ef4444;border:1px solid rgba(239,68,68,.2)}
+.b-deferred{background:rgba(107,114,128,.1);color:#9ca3af;border:1px solid rgba(107,114,128,.2)}
+.b-pending{background:rgba(107,114,128,.1);color:#9ca3af;border:1px solid rgba(107,114,128,.15)}
+.b-in_progress{background:rgba(59,130,246,.1);color:#60a5fa;border:1px solid rgba(59,130,246,.2)}
+.b-completed{background:rgba(34,197,94,.1);color:#4ade80;border:1px solid rgba(34,197,94,.2)}
+.b-cancelled{background:rgba(107,114,128,.1);color:#6b7280;border:1px solid rgba(107,114,128,.15)}
+
+/* ── Grids ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.g7-3{display:grid;grid-template-columns:7fr 3fr;gap:16px}
+.chart-box{height:260px;position:relative}
+
+/* ── Heat matrix ── */
+.heat-grid{display:grid;grid-template-columns:36px repeat(5,1fr);grid-template-rows:repeat(5,48px) 28px;gap:2px;align-items:stretch}
+.heat-cell{display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:13px;font-weight:700;transition:.15s;cursor:default;position:relative}
+.heat-label{font-size:9px;color:var(--muted);display:flex;align-items:center;justify-content:center;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+
+/* ── Flash ── */
+.flash{padding:10px 16px;font-size:12px;margin-bottom:14px;border-left:3px solid}
+.flash-success{background:rgba(34,197,94,.06);color:var(--green);border-color:var(--green)}
+.flash-error{background:rgba(239,68,68,.06);color:var(--crimson2);border-color:var(--crimson2)}
+
+/* ── Progress ── */
+.prog{height:4px;background:var(--bg3);overflow:hidden}.prog-fill{height:100%;transition:width .4s}
+
+/* ── Overdue ── */
+.overdue-pulse{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--crimson);animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── Responsive ── */
+@media(max-width:900px){.g2,.g3,.g7-3{grid-template-columns:1fr}.nav-links{display:none}.main{padding:20px 16px}}
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <div class="logo"><div class="logo-icon">R</div>RiskLedger</div>
+  <div class="nav-links">
+    <a href="{{ url_for('dashboard') }}" class="nav-item {% if request.endpoint=='dashboard' %}active{% endif %}">Dashboard</a>
+    <a href="{{ url_for('risk_register') }}" class="nav-item {% if request.endpoint in ('risk_register','risk_detail','new_risk') %}active{% endif %}">Risks</a>
+    <a href="{{ url_for('decision_log') }}" class="nav-item {% if request.endpoint in ('decision_log','decision_detail','new_decision') %}active{% endif %}">Decisions</a>
+    <a href="{{ url_for('analytics') }}" class="nav-item {% if request.endpoint=='analytics' %}active{% endif %}">Analytics</a>
+  </div>
+  {% if current_user.is_authenticated %}
+  <div class="topbar-right">
+    <div class="user-tag"><div class="user-dot"></div>{{ current_user.username }}</div>
+    <a href="{{ url_for('logout') }}" class="btn btn-ghost btn-sm">Exit</a>
+  </div>
+  {% endif %}
+</nav>
+<main class="main">
+  {% with messages=get_flashed_messages(with_categories=true) %}{% if messages %}{% for c,m in messages %}<div class="flash flash-{{ c }}">{{ m }}</div>{% endfor %}{% endif %}{% endwith %}
+  {% block content %}{% endblock %}
+</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>
